@@ -1,6 +1,5 @@
 package dev.zenux.mod.fabric;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.zenux.mod.stage.Mesh;
 import dev.zenux.mod.stage.Skins;
@@ -58,15 +57,13 @@ public final class StageRenderer extends PictureInPictureRenderer<StageRenderer.
       if (broken) return;
       GlState saved = new GlState();
       try {
-         // looked up by name, because 26.3 moved the graphics classes
-         Object screen = RenderSystem.outputColorTextureOverride;
-         Object texture = call(screen, "texture");
-         int id = glId(texture, 3);
-         if (id <= 0) throw new IllegalStateException("no OpenGL texture in " + texture.getClass().getName() + " (is the game on Vulkan?)");
+         int id = outputId();
          // the game may use a different depth range; put ours in place (saved state restores it)
          if (GL.getCapabilities().GL_ARB_clip_control) ARBClipControl.glClipControl(0x8CA1, 0x935E);
          init();
-         draw(state.stage(), id, (Integer) call(screen, "getWidth", 0), (Integer) call(screen, "getHeight", 0));
+         glActiveTexture(GL_TEXTURE0);
+         glBindTexture(GL_TEXTURE_2D, id);
+         draw(state.stage(), id, glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH), glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT));
       } catch (Throwable e) {
          broken = true;
          System.err.println("[Zenux's Mod] 3D games turned off: " + e);
@@ -74,6 +71,27 @@ public final class StageRenderer extends PictureInPictureRenderer<StageRenderer.
       } finally {
          saved.restore();
       }
+   }
+
+   /** The texture the game is about to show for us; it is held by the parent class. */
+   private int outputId() throws ReflectiveOperationException {
+      StringBuilder seen = new StringBuilder();
+      for (java.lang.reflect.Field f : PictureInPictureRenderer.class.getDeclaredFields()) {
+         if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
+         f.setAccessible(true);
+         Object value = f.get(this);
+         seen.append(f.getName()).append(':').append(value == null ? "null" : value.getClass().getName()).append(' ');
+         if (value == null || f.getName().toLowerCase(java.util.Locale.ROOT).contains("depth")) continue;
+         if (!f.getName().toLowerCase(java.util.Locale.ROOT).contains("texture")) continue;
+         try {
+            value = call(value, "texture"); // a view: take the texture behind it
+         } catch (NoSuchMethodException e) {
+            // already a texture
+         }
+         int id = glId(value, 3);
+         if (id > 0) return id;
+      }
+      throw new IllegalStateException("could not find the screen texture, fields: " + seen);
    }
 
    private static Object call(Object target, String name, Object... args) throws ReflectiveOperationException {
