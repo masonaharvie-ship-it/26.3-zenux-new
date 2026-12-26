@@ -6,6 +6,7 @@ import dev.zenux.mod.giveaway.Entry;
 import dev.zenux.mod.giveaway.Giveaways;
 import dev.zenux.mod.profit.ProfitTracker;
 import java.util.List;
+import net.fabricmc.fabric.api.client.rendering.v1.PictureInPictureRendererRegistry;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -34,6 +35,7 @@ public class ZenuxClient implements ClientModInitializer {
 
    public void onInitializeClient() {
       dev.zenux.mod.Zenux.init(new McPlatform());
+      PictureInPictureRendererRegistry.register(ctx -> new StageRenderer());
       Category cat = Category.register(Identifier.fromNamespaceAndPath("zenuxmod", "main"));
       openMenu = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.zenuxmod.menu", com.mojang.blaze3d.platform.InputConstants.KEY_K, cat));
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
