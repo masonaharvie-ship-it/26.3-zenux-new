@@ -21,6 +21,8 @@ public class ScreenWrapper extends Screen {
 
    protected void init() {
       this.ui.init(this.width, this.height);
+      // 26.3 only sends typed letters after a screen asks for them
+      org.lwjgl.sdl.SDLKeyboard.SDL_StartTextInput(Minecraft.getInstance().getWindow().handle());
    }
 
    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
@@ -126,6 +128,7 @@ public class ScreenWrapper extends Screen {
    }
 
    public void removed() {
+      org.lwjgl.sdl.SDLKeyboard.SDL_StopTextInput(Minecraft.getInstance().getWindow().handle());
       if (!this.closed) {
          this.closed = true;
          this.ui.onClose();
